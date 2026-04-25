@@ -1,0 +1,101 @@
+### Health
+GET http://127.0.0.1:8000/api/v1/health
+
+### Create Android package config
+POST http://127.0.0.1:8000/api/v1/admin/package/create
+Content-Type: application/json
+
+{
+  "app_name": "Orbiter Demo Android",
+  "package_name": "com.orbiter.demo",
+  "platform": "android",
+  "fcm_project_id": "demo-firebase-project",
+  "fcm_service_account_json": "{\"type\":\"service_account\",\"project_id\":\"demo-firebase-project\",\"private_key_id\":\"demo-key-id\",\"private_key\":\"-----BEGIN PRIVATE KEY-----\\nREPLACE_ME\\n-----END PRIVATE KEY-----\\n\",\"client_email\":\"firebase-adminsdk@demo-firebase-project.iam.gserviceaccount.com\",\"token_uri\":\"https://oauth2.googleapis.com/token\"}",
+  "is_enable": true
+}
+
+### Create iOS package config
+POST http://127.0.0.1:8000/api/v1/admin/package/create
+Content-Type: application/json
+
+{
+  "app_name": "Orbiter Demo iOS",
+  "package_name": "com.orbiter.demo",
+  "platform": "ios",
+  "apns_key_id": "demo-key-id",
+  "apns_team_id": "demo-team-id",
+  "apns_bundle_id": "com.orbiter.demo",
+  "apns_cert_path": "/tmp/demo-apns.p8",
+  "apns_auth_key": "-----BEGIN PRIVATE KEY-----\nREPLACE_ME\n-----END PRIVATE KEY-----",
+  "apns_use_sandbox": true,
+  "is_enable": true
+}
+
+### Create Harmony package config
+POST http://127.0.0.1:8000/api/v1/admin/package/create
+Content-Type: application/json
+
+{
+  "app_name": "Orbiter Demo Harmony",
+  "package_name": "com.orbiter.demo.hm",
+  "platform": "harmony",
+  "harmony_app_id": "123456789",
+  "harmony_client_id": "demo-client-id",
+  "harmony_client_secret": "demo-client-secret",
+  "harmony_token_url": "https://oauth-login.cloud.huawei.com/oauth2/v3/token",
+  "harmony_push_url": "https://push-api.cloud.huawei.com/v1/{app_id}/messages:send",
+  "is_enable": true
+}
+
+### List package configs
+GET http://127.0.0.1:8000/api/v1/admin/package/list
+
+### Send instant push
+POST http://127.0.0.1:8000/api/v1/push/send
+Content-Type: application/json
+
+{
+  "package_name": "com.orbiter.demo",
+  "device_type": "android",
+  "token": "demo-token-001",
+  "title": "即时推送 Demo",
+  "content": "这是第一条 demo 推送",
+  "extra": {
+    "scene": "instant",
+    "source": "demo.http"
+  }
+}
+
+### Send delayed push
+POST http://127.0.0.1:8000/api/v1/push/send
+Content-Type: application/json
+
+{
+  "package_name": "com.orbiter.demo",
+  "device_type": "ios",
+  "token": "demo-token-002",
+  "title": "延时推送 Demo",
+  "content": "30 秒后执行",
+  "delay_seconds": 30,
+  "extra": {
+    "scene": "delayed"
+  }
+}
+
+### Query task info
+GET http://127.0.0.1:8000/api/v1/push/task/info?task_id=REPLACE_TASK_ID
+
+### Cancel task
+POST http://127.0.0.1:8000/api/v1/push/task/cancel
+Content-Type: application/json
+
+{
+  "task_id": "REPLACE_TASK_ID",
+  "package_name": "com.orbiter.demo"
+}
+
+### Stat overview
+GET http://127.0.0.1:8000/api/v1/push/stat/overview?package_name=com.orbiter.demo
+
+### Record list
+GET http://127.0.0.1:8000/api/v1/push/record/list?package_name=com.orbiter.demo&limit=10
