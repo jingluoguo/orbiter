@@ -7,14 +7,20 @@
 - 推送任务记录、明细查询、统计概览
 - PostgreSQL 持久化存储
 
+## Python 与依赖管理
+
+- Python 版本使用 `uv` 管理，当前要求 `Python 3.11+`
+- 项目依赖使用 `requirements.txt` 管理
+- `pyproject.toml` 仅保留项目元数据，并动态读取 `requirements.txt` 作为依赖来源
+
 ## 快速启动
 
 ```bash
-python -m venv .venv
+uv python install 3.11
+uv venv --python 3.11
 source .venv/bin/activate
-pip install -e .
+uv pip install -r requirements.txt
 cp .env.example .env
-docker compose up -d postgres
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
@@ -45,34 +51,61 @@ uvicorn app.main:app --reload
 - FCM 已补 OAuth2 service account + HTTP v1 请求骨架
 - APNs 已补 JWT 签名 + HTTP/2 推送骨架
 - 鸿蒙已补 OAuth2 client credentials + 推送请求骨架
-- 各平台凭证字段定义见 [app/schemas/package.py](/Users/Shared/workspace/GitHub/orbiter/app/schemas/package.py)
+- 各平台凭证字段定义见 [app/schemas/package.py](/Users/Shared/MyRoot/GitHub/orbiter/app/schemas/package.py)
 
 ## 环境变量
 
 请参考 `.env.example`。
 
-## 本地 Demo
-
-1. 启动 PostgreSQL：
+默认数据库连接为：
 
 ```bash
-docker compose up -d postgres
+DATABASE_URL=postgresql+asyncpg://orbiter:orbiter@127.0.0.1:5432/orbiter
 ```
 
-2. 启动服务：
+如果你的本地 PostgreSQL 用户名、密码、端口或数据库名不同，请先修改 `.env` 中的 `DATABASE_URL`。
+
+## 本地 Demo
+
+1. 准备 Python 与依赖：
+
+```bash
+uv python install 3.11
+uv venv --python 3.11
+source .venv/bin/activate
+uv pip install -r requirements.txt
+```
+
+2. 准备本地 PostgreSQL：
+
+```bash
+createdb orbiter
+```
+
+如果你本地还没有对应账号，也可以先创建用户并授权：
+
+```bash
+createuser orbiter
+psql -d postgres -c "ALTER USER orbiter WITH PASSWORD 'orbiter';"
+psql -d postgres -c "GRANT ALL PRIVILEGES ON DATABASE orbiter TO orbiter;"
+```
+
+如果你已经有可用的本地 PostgreSQL 实例，只需要确保 `.env` 里的 `DATABASE_URL` 指向正确的库即可。
+
+3. 初始化表结构并启动服务：
 
 ```bash
 alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-3. 初始化一组 demo 数据：
+4. 初始化一组 demo 数据：
 
 ```bash
-python3 scripts/seed_demo.py
+uv run python scripts/seed_demo.py
 ```
 
-4. 用 [demo/demo.http](/Users/Shared/workspace/GitHub/orbiter/demo/demo.http) 里的请求直接验证接口。
+5. 用 [demo/demo.http](/Users/Shared/MyRoot/GitHub/orbiter/demo/demo.http) 里的请求直接验证接口。
 
 ## 数据库迁移
 
@@ -86,4 +119,25 @@ alembic upgrade head
 
 ```bash
 alembic revision -m "describe change"
+```
+
+## PostgreSQL 说明
+
+- 默认使用你本地已有的 PostgreSQL 引擎，不依赖 Docker
+- 默认连接地址见 `.env.example`，可按你的本地环境调整
+
+## 常用 uv 命令
+
+```bash
+# 查看 uv 管理的 Python
+uv python list
+
+# 安装/切换到指定 Python 版本
+uv python install 3.11
+
+# 在虚拟环境中执行脚本
+uv run python scripts/seed_demo.py
+
+# 新增依赖后，更新 requirements.txt 并重新安装
+uv pip install -r requirements.txt
 ```

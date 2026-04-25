@@ -4,25 +4,13 @@ version = "0.1.0"
 description = "Lightweight multi-application push service built with FastAPI"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = [
-    "alembic>=1.14.0",
-    "fastapi>=0.115.0",
-    "uvicorn[standard]>=0.32.0",
-    "pydantic>=2.9.0",
-    "pydantic-settings>=2.6.0",
-    "sqlalchemy>=2.0.36",
-    "asyncpg>=0.30.0",
-    "apscheduler>=3.10.4",
-    "httpx>=0.28.0",
-    "PyJWT[crypto]>=2.10.1",
-    "python-dotenv>=1.0.1",
-]
-
-[project.optional-dependencies]
-redis = ["redis>=5.2.0"]
+dynamic = ["dependencies"]
 
 [tool.uvicorn]
 factory = false
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
 
 [build-system]
 requires = ["setuptools>=68.0"]

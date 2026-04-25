@@ -1,0 +1,12 @@
+alembic>=1.14.0
+fastapi>=0.115.0
+uvicorn[standard]>=0.32.0
+pydantic>=2.9.0
+pydantic-settings>=2.6.0
+sqlalchemy>=2.0.36
+asyncpg>=0.30.0
+apscheduler>=3.10.4
+httpx>=0.28.0
+PyJWT[crypto]>=2.10.1
+python-dotenv>=1.0.1
+greenlet>=3.4.0

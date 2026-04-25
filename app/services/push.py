@@ -45,7 +45,7 @@ class PushService:
 
         if push_type == PushType.schedule:
             await session.commit()
-            scheduler_service.add_job(task_id, schedule_time)
+            scheduler_service.add_job(task_id, schedule_time) # type: ignore
             return PushSendResponse(
                 task_id=task_id,
                 push_type=push_type,
@@ -58,7 +58,7 @@ class PushService:
         return PushSendResponse(
             task_id=task_id,
             push_type=push_type,
-            status=PushStatus.success if result.success else PushStatus.failed,
+            status=PushStatus.success if result.success else PushStatus.failed, # type: ignore
             schedule_time=None,
         )
 
