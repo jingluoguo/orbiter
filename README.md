@@ -99,10 +99,18 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
+请保持这个服务进程在另一个终端里持续运行。
+
 4. 初始化一组 demo 数据：
 
 ```bash
 uv run python scripts/seed_demo.py
+```
+
+如果你的服务不是运行在 `127.0.0.1:8000`，可以覆盖脚本使用的地址：
+
+```bash
+BASE_URL=http://127.0.0.1:9000/api/v1 uv run python scripts/seed_demo.py
 ```
 
 5. 用 [demo/demo.http](/Users/Shared/MyRoot/GitHub/orbiter/demo/demo.http) 里的请求直接验证接口。

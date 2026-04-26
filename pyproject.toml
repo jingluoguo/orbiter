@@ -9,6 +9,9 @@ dynamic = ["dependencies"]
 [tool.uvicorn]
 factory = false
 
+[tool.setuptools.packages.find]
+include = ["app*"]
+
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt"] }
 
