@@ -21,6 +21,7 @@ async def list_packages(
     is_enable: bool | None = Query(default=None),
     session: AsyncSession = Depends(get_db_session),
 ) -> ApiResponse[list[AppPackageConfigItem]]:
+    """查询应用包配置列表，可按包名和启用状态筛选。"""
     items = await package_config_service.list_configs(
         session=session,
         package_name=package_name,
@@ -34,6 +35,7 @@ async def create_package(
     payload: AppPackageConfigCreate,
     session: AsyncSession = Depends(get_db_session),
 ) -> ApiResponse[AppPackageConfigItem]:
+    """创建新的应用包配置，用于推送和大模型能力鉴权。"""
     item = await package_config_service.create_config(session, payload)
     return ApiResponse.success(data=item, msg="package created")
 
@@ -43,6 +45,7 @@ async def update_package(
     payload: AppPackageConfigUpdate,
     session: AsyncSession = Depends(get_db_session),
 ) -> ApiResponse[AppPackageConfigItem]:
+    """更新已有应用包配置，例如启用状态、平台凭证或 LLM 开关。"""
     item = await package_config_service.update_config(session, payload)
     return ApiResponse.success(data=item, msg="package updated")
 
@@ -52,5 +55,6 @@ async def delete_package(
     payload: AppPackageConfigDelete,
     session: AsyncSession = Depends(get_db_session),
 ) -> ApiResponse[dict]:
+    """删除指定应用包配置。"""
     await package_config_service.delete_config(session, payload.id)
     return ApiResponse.success(data={"id": payload.id}, msg="package deleted")

@@ -24,6 +24,7 @@ class AppPackageConfigBase(BaseModel):
     harmony_token_url: str | None = None
     harmony_push_url: str | None = None
     is_enable: bool = True
+    llm_enable: bool = False
 
 
 class AppPackageConfigCreate(AppPackageConfigBase):
@@ -48,6 +49,7 @@ class AppPackageConfigUpdate(BaseModel):
     harmony_token_url: str | None = None
     harmony_push_url: str | None = None
     is_enable: bool | None = None
+    llm_enable: bool | None = None
 
 
 class AppPackageConfigDelete(BaseModel):

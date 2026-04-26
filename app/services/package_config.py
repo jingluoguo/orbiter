@@ -51,6 +51,7 @@ class PackageConfigService:
             harmony_token_url=payload.harmony_token_url,
             harmony_push_url=payload.harmony_push_url,
             is_enable=payload.is_enable,
+            llm_enable=payload.llm_enable,
         )
         session.add(item)
         await session.commit()
@@ -90,6 +91,21 @@ class PackageConfigService:
         item = (await session.execute(stmt)).scalar_one_or_none()
         if not item:
             raise AppError("package not allowed", code=403, status_code=403)
+        return item
+
+    async def get_enabled_llm_config(self, session: AsyncSession, package_name: str) -> AppPackageConfig:
+        stmt = (
+            select(AppPackageConfig)
+            .where(
+                AppPackageConfig.package_name == package_name,
+                AppPackageConfig.is_enable.is_(True),
+                AppPackageConfig.llm_enable.is_(True),
+            )
+            .order_by(AppPackageConfig.id.asc())
+        )
+        item = (await session.execute(stmt)).scalars().first()
+        if not item:
+            raise AppError("llm access is not enabled for package", code=403, status_code=403)
         return item
 
 

@@ -1,9 +1,7 @@
-from datetime import datetime, timezone
-
 from fastapi import APIRouter
 
-from app.core.config import settings
 from app.schemas.common import ApiResponse
+from app.services.health import health_service
 
 
 router = APIRouter()
@@ -11,11 +9,5 @@ router = APIRouter()
 
 @router.get("/health", response_model=ApiResponse[dict])
 async def health_check() -> ApiResponse[dict]:
-    return ApiResponse.success(
-        data={
-            "service": settings.app_name,
-            "version": settings.app_version,
-            "status": "ok",
-            "time": datetime.now(timezone.utc),
-        }
-    )
+    """返回服务整体健康状态，包括数据库、LLM 模块和内容安全模块。"""
+    return ApiResponse.success(data=await health_service.check())

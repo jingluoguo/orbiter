@@ -35,12 +35,21 @@ uvicorn app.main:app --reload
 - `GET /api/v1/health`
 - `POST /api/v1/admin/package/create`
 - `GET /api/v1/admin/package/list`
+- `POST /api/v1/admin/llm/api-key/create`
+- `GET /api/v1/admin/llm/prompt/list`
+- `POST /api/v1/admin/llm/safety-rule/create`
 - `POST /api/v1/push/send`
 - `GET /api/v1/push/task/info`
 - `POST /api/v1/push/task/cancel`
 - `GET /api/v1/push/stat/overview`
 - `GET /api/v1/push/record/list`
 - `GET /api/v1/push/record/detail`
+- `POST /api/v1/llm/generate`
+- `GET /api/v1/llm/stat/overview`
+- `GET /api/v1/llm/stat/by-package`
+- `GET /api/v1/llm/stat/by-user`
+- `GET /api/v1/llm/stat/by-model`
+- `GET /api/v1/llm/stat/trend`
 
 ## 推送通道说明
 
@@ -133,6 +142,65 @@ alembic revision -m "describe change"
 
 - 默认使用你本地已有的 PostgreSQL 引擎，不依赖 Docker
 - 默认连接地址见 `.env.example`，可按你的本地环境调整
+
+## 大模型模块
+
+- 仅允许已启用 `llm_enable=true` 的已有包名访问 LLM 功能
+- 调用时必须同时提供包名和临时 API Key，请求头使用 `X-API-Key`
+- 会记录完整输入、消息列表、提示词、模型输出、token 消耗和安全校验结果
+- 支持按应用、用户、模型类型和天/周/月维度统计 token 消耗
+- 支持提示词模板管理和内容安全规则管理
+- `/api/v1/health` 已纳入数据库、LLM 模块和内容安全模块状态
+
+### 推荐接入流程
+
+1. 先在应用配置里把目标包名的 `llm_enable` 打开
+2. 调用 `/api/v1/admin/llm/api-key/create` 生成临时 API Key
+3. 调用 `/api/v1/admin/llm/prompt/create` 创建提示词模板
+4. 按需调用 `/api/v1/admin/llm/safety-rule/create` 配置敏感词和违法内容规则
+5. 使用 `X-API-Key` 请求 `/api/v1/llm/generate`
+
+创建临时 `X-API-Key` 时，建议同时带上以下身份维度，便于审计和统计：
+
+- `account_id`：账号标识
+- `device_uuid`：手机或设备唯一标识
+- `client_system`：客户端系统，例如 `android`、`ios`、`google_play`、`harmony`
+
+### LLM 环境变量
+
+```bash
+LLM_ENABLE=true
+LLM_PROVIDER_MODE=mock
+LLM_BASE_URL=https://api.openai.com/v1
+LLM_API_KEY=
+LLM_DEFAULT_MODEL=gpt-4o-mini
+BAILIAN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+BAILIAN_API_KEY=
+BAILIAN_DEFAULT_MODEL=qwen-plus
+LLM_TIMEOUT_SECONDS=60
+LLM_HEALTHCHECK_ENABLED=false
+CONTENT_SAFETY_ENABLE=true
+```
+
+### 接入阿里百炼
+
+当前代码已原生支持 `LLM_PROVIDER_MODE=aliyun_bailian`。
+
+推荐配置：
+
+```bash
+LLM_PROVIDER_MODE=aliyun_bailian
+BAILIAN_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
+BAILIAN_API_KEY=你的百炼_API_Key
+BAILIAN_DEFAULT_MODEL=qwen-plus
+```
+
+常见地域示例：
+
+- 北京：`https://dashscope.aliyuncs.com/compatible-mode/v1`
+- 新加坡：`https://dashscope-intl.aliyuncs.com/compatible-mode/v1`
+- 弗吉尼亚：`https://dashscope-us.aliyuncs.com/compatible-mode/v1`
+- 中国香港：`https://cn-hongkong.dashscope.aliyuncs.com/compatible-mode/v1`
 
 ## 常用 uv 命令
 

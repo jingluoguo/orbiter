@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 
-from app.api.routes import admin, health, push
+from app.api.routes import admin, admin_llm, health, llm, push
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
@@ -47,4 +47,6 @@ async def request_logging_middleware(request: Request, call_next):
 
 app.include_router(health.router, prefix=settings.api_prefix, tags=["health"])
 app.include_router(admin.router, prefix=settings.api_prefix, tags=["admin"])
+app.include_router(admin_llm.router, prefix=settings.api_prefix, tags=["admin-llm"])
 app.include_router(push.router, prefix=settings.api_prefix, tags=["push"])
+app.include_router(llm.router, prefix=settings.api_prefix, tags=["llm"])

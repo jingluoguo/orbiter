@@ -25,6 +25,20 @@ class Settings(BaseSettings):
     push_data_save_day: int = Field(default=90, alias="PUSH_DATA_SAVE_DAY")
     board_snapshot_interval: int = Field(default=3600, alias="BOARD_SNAPSHOT_INTERVAL")
     push_channel_mode: str = Field(default="mock", alias="PUSH_CHANNEL_MODE")
+    llm_enable: bool = Field(default=True, alias="LLM_ENABLE")
+    llm_provider_mode: str = Field(default="mock", alias="LLM_PROVIDER_MODE")
+    llm_base_url: str = Field(default="https://api.openai.com/v1", alias="LLM_BASE_URL")
+    llm_api_key: str | None = Field(default=None, alias="LLM_API_KEY")
+    llm_default_model: str = Field(default="gpt-4o-mini", alias="LLM_DEFAULT_MODEL")
+    bailian_base_url: str = Field(
+        default="https://dashscope.aliyuncs.com/compatible-mode/v1",
+        alias="BAILIAN_BASE_URL",
+    )
+    bailian_api_key: str | None = Field(default=None, alias="BAILIAN_API_KEY")
+    bailian_default_model: str = Field(default="qwen-plus", alias="BAILIAN_DEFAULT_MODEL")
+    llm_timeout_seconds: int = Field(default=60, alias="LLM_TIMEOUT_SECONDS")
+    llm_healthcheck_enabled: bool = Field(default=False, alias="LLM_HEALTHCHECK_ENABLED")
+    content_safety_enable: bool = Field(default=True, alias="CONTENT_SAFETY_ENABLE")
 
 
 @lru_cache
