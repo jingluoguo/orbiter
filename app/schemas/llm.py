@@ -4,20 +4,9 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class LlmMessage(BaseModel):
-    role: Literal["system", "user", "assistant"]
-    content: str = Field(..., min_length=1)
-
-
 class LlmGenerateRequest(BaseModel):
-    package_name: str = Field(..., max_length=128)
-    user_id: str = Field(..., max_length=128)
-    model_name: str | None = Field(default=None, max_length=64)
-    model_type: str = Field(default="chat", max_length=32)
-    prompt_key: str | None = Field(default=None, max_length=64)
+    prompt_key: str | None = Field(default=None, max_length=64, description="提示词模板标识，不传则走默认模型直出")
     input_text: str = Field(..., min_length=1)
-    messages: list[LlmMessage] | None = None
-    metadata: dict[str, Any] | None = None
 
 
 class LlmGenerateResponse(BaseModel):
@@ -91,7 +80,6 @@ class LlmApiKeyCreateRequest(BaseModel):
     account_id: str = Field(..., max_length=128)
     device_uuid: str = Field(..., max_length=128)
     client_system: str = Field(..., max_length=32, description="例如 android、ios、google_play、harmony")
-    expire_days: int | None = Field(default=7, ge=1, le=365)
 
 
 class LlmApiKeyRevokeRequest(BaseModel):
@@ -107,7 +95,7 @@ class LlmApiKeyItem(BaseModel):
     account_id: str
     device_uuid: str
     client_system: str
-    expire_time: datetime | None = None
+    api_key: str
     is_enable: bool
     last_used_time: datetime | None = None
     create_time: datetime
@@ -121,24 +109,16 @@ class LlmApiKeyCreateResponse(BaseModel):
 
 class PromptTemplateCreateRequest(BaseModel):
     package_name: str = Field(..., max_length=128)
-    prompt_key: str = Field(..., max_length=64)
     prompt_name: str = Field(..., max_length=64)
-    scene: str | None = Field(default=None, max_length=64)
-    model_name: str | None = Field(default=None, max_length=64)
-    model_type: str | None = Field(default=None, max_length=32)
-    system_prompt: str | None = None
-    user_prompt_template: str = Field(..., min_length=1)
-    version: int = Field(default=1, ge=1)
+    prompt_desc: str | None = Field(default=None, max_length=255, description="提示词描述或副标题")
+    prompt_content: str = Field(..., min_length=1)
     is_enable: bool = True
 
 
 class PromptTemplateUpdateRequest(BaseModel):
     id: int
     prompt_name: str | None = Field(default=None, max_length=64)
-    scene: str | None = Field(default=None, max_length=64)
-    model_name: str | None = Field(default=None, max_length=64)
-    model_type: str | None = Field(default=None, max_length=32)
-    system_prompt: str | None = None
+    prompt_desc: str | None = Field(default=None, max_length=255)
     user_prompt_template: str | None = None
     version: int | None = Field(default=None, ge=1)
     is_enable: bool | None = None
@@ -151,10 +131,7 @@ class PromptTemplateItem(BaseModel):
     package_name: str
     prompt_key: str
     prompt_name: str
-    scene: str | None = None
-    model_name: str | None = None
-    model_type: str | None = None
-    system_prompt: str | None = None
+    prompt_desc: str | None = None
     user_prompt_template: str
     version: int
     is_enable: bool

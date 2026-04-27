@@ -37,40 +37,45 @@ class LlmService:
         if not settings.llm_enable:
             raise AppError("llm module is disabled", code=403, status_code=403)
 
-        await package_config_service.get_enabled_llm_config(session, payload.package_name)
-        api_key_item = await llm_api_key_service.verify_key(session, payload.package_name, api_key)
+        api_key_item = await llm_api_key_service.verify_key(session, api_key)
+        await package_config_service.get_enabled_llm_config(session, api_key_item.package_name)
 
         prompt = None
-        model_name = payload.model_name or self._get_default_model()
-        model_type = payload.model_type
-        system_prompt = None
+        model_name = self._get_default_model()
+        model_type = "chat"
         prompt_text = payload.input_text
         if payload.prompt_key:
-            prompt = await prompt_template_service.get_active_prompt(session, payload.package_name, payload.prompt_key)
-            model_name = prompt.model_name or model_name
-            model_type = prompt.model_type or model_type
-            system_prompt = prompt.system_prompt
+            prompt = await prompt_template_service.get_active_prompt(
+                session,
+                api_key_item.package_name,
+                prompt_key=payload.prompt_key,
+            )
             prompt_text = self._render_prompt(prompt.user_prompt_template, payload.input_text)
 
         safety_result = await safety_service.scan_texts(
             session,
-            [payload.input_text, prompt_text, system_prompt or ""],
+            [payload.input_text, prompt_text],
         )
 
         record = LlmRecord(
             trace_id=uuid4().hex,
-            package_name=payload.package_name,
-            user_id=payload.user_id,
+            package_name=api_key_item.package_name,
+            user_id=api_key_item.account_id,
             api_key_id=api_key_item.id,
             prompt_id=prompt.id if prompt else None,
             prompt_key=payload.prompt_key,
             model_name=model_name,
             model_type=model_type,
-            request_messages=[item.model_dump() for item in payload.messages] if payload.messages else None,
-            request_metadata=payload.metadata,
+            request_messages=self._build_request_messages(prompt_text),
+            request_metadata={
+                "account_id": api_key_item.account_id,
+                "device_uuid": api_key_item.device_uuid,
+                "client_system": api_key_item.client_system,
+                "key_name": api_key_item.key_name,
+            },
             user_input=payload.input_text,
             prompt_text=prompt_text,
-            system_prompt=system_prompt,
+            system_prompt=None,
             safety_result=safety_result,
             status=LlmCallStatus.blocked.value if safety_result["blocked"] else LlmCallStatus.failed.value,
         )
@@ -98,7 +103,6 @@ class LlmService:
         try:
             provider_result = await self._call_provider(
                 model_name=model_name,
-                system_prompt=system_prompt,
                 prompt_text=prompt_text,
                 messages=record.request_messages,
             )
@@ -274,16 +278,18 @@ class LlmService:
             return template.format(input=input_text)
         return f"{template}\n\n{input_text}"
 
+    def _build_request_messages(self, prompt_text: str) -> list[dict]:
+        return [{"role": "user", "content": prompt_text}]
+
     async def _call_provider(
         self,
         model_name: str,
-        system_prompt: str | None,
         prompt_text: str,
         messages: list[dict] | None,
     ) -> dict:
         if settings.llm_provider_mode == "mock":
             output_text = f"[mock:{model_name}] {prompt_text[:200]}"
-            prompt_tokens = max(len((system_prompt or "") + prompt_text) // 4, 1)
+            prompt_tokens = max(len(prompt_text) // 4, 1)
             completion_tokens = max(len(output_text) // 4, 1)
             return {
                 "output_text": output_text,
@@ -299,13 +305,7 @@ class LlmService:
         if not provider_api_key:
             raise AppError("llm api key is not configured", code=500, status_code=500)
 
-        request_messages: list[dict] = []
-        if system_prompt:
-            request_messages.append({"role": "system", "content": system_prompt})
-        if messages:
-            request_messages.extend(messages)
-        else:
-            request_messages.append({"role": "user", "content": prompt_text})
+        request_messages = messages or self._build_request_messages(prompt_text)
 
         async with httpx.AsyncClient(timeout=settings.llm_timeout_seconds) as client:
             response = await client.post(

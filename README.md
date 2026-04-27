@@ -146,7 +146,8 @@ alembic revision -m "describe change"
 ## 大模型模块
 
 - 仅允许已启用 `llm_enable=true` 的已有包名访问 LLM 功能
-- 调用时必须同时提供包名和临时 API Key，请求头使用 `X-API-Key`
+- 调用时通过 `X-API-Key` 自动识别应用、账号和设备身份
+- `/api/v1/llm/generate` 对外只暴露提示词标识和输入文本
 - 会记录完整输入、消息列表、提示词、模型输出、token 消耗和安全校验结果
 - 支持按应用、用户、模型类型和天/周/月维度统计 token 消耗
 - 支持提示词模板管理和内容安全规则管理
@@ -165,6 +166,22 @@ alembic revision -m "describe change"
 - `account_id`：账号标识
 - `device_uuid`：手机或设备唯一标识
 - `client_system`：客户端系统，例如 `android`、`ios`、`google_play`、`harmony`
+
+`api_key` 直接使用 `package_name:account_id:device_uuid` 组合值，创建接口和列表接口都会返回完整值。
+当前不再支持过期时间，key 生命周期仅由创建、启用和吊销控制。
+
+创建提示词模板时，当前只需要传：
+
+- `package_name`
+- `prompt_name`
+- `prompt_desc`
+- `is_enable`
+- `prompt_content`
+
+`prompt_key` 由服务端自动生成 GUID，用于保证唯一性。
+`prompt_desc` 是描述性字段，类似副标题，用于补充说明提示词用途和场景。
+
+提示词模板表当前只保留最小必要字段，不再存储 `scene`、`model_name`、`model_type`、`system_prompt`。
 
 ### LLM 环境变量
 

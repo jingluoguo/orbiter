@@ -93,6 +93,7 @@ class PushRecord(Base):
 
 class LlmApiKey(Base):
     __tablename__ = "llm_api_key"
+    __table_args__ = (UniqueConstraint("package_name", "account_id", "device_uuid", name="uq_llm_api_key_identity"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     package_name: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
@@ -100,8 +101,7 @@ class LlmApiKey(Base):
     account_id: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     device_uuid: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     client_system: Mapped[str] = mapped_column(String(32), nullable=False, index=True)
-    api_key_hash: Mapped[str] = mapped_column(String(128), unique=True, nullable=False)
-    expire_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    api_key: Mapped[str] = mapped_column(String(512), unique=True, nullable=False)
     is_enable: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     last_used_time: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     create_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
@@ -118,10 +118,7 @@ class PromptTemplate(Base):
     package_name: Mapped[str] = mapped_column(String(128), nullable=False, index=True)
     prompt_key: Mapped[str] = mapped_column(String(64), nullable=False)
     prompt_name: Mapped[str] = mapped_column(String(64), nullable=False)
-    scene: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    model_name: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    model_type: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    system_prompt: Mapped[str | None] = mapped_column(Text, nullable=True)
+    prompt_desc: Mapped[str | None] = mapped_column(String(255), nullable=True)
     user_prompt_template: Mapped[str] = mapped_column(Text, nullable=False)
     version: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     is_enable: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)

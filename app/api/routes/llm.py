@@ -18,7 +18,7 @@ async def generate_text(
     x_api_key: str = Header(..., alias="X-API-Key"),
     session: AsyncSession = Depends(get_db_session),
 ) -> ApiResponse[LlmGenerateResponse]:
-    """发起一次大模型生成请求，要求包名已启用且请求头携带有效的临时 X-API-Key。"""
+    """发起一次大模型生成请求，调用方只需要传提示词标识和输入文本，应用和账号身份从 X-API-Key 自动解析。"""
     result = await llm_service.generate(session, payload, x_api_key)
     return ApiResponse.success(data=result, msg="llm generation completed")
 

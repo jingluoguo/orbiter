@@ -1,6 +1,4 @@
-import hashlib
-import secrets
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -20,21 +18,31 @@ class LlmApiKeyService:
         account_id: str,
         device_uuid: str,
         client_system: str,
-        expire_days: int | None,
     ) -> LlmApiKeyCreateResponse:
         await package_config_service.get_enabled_llm_config(session, package_name)
-        plain_key = f"orb_sk_{secrets.token_urlsafe(24)}"
-        item = LlmApiKey(
-            package_name=package_name,
-            key_name=key_name,
-            account_id=account_id,
-            device_uuid=device_uuid,
-            client_system=client_system,
-            api_key_hash=self._hash_key(plain_key),
-            expire_time=self._resolve_expire_time(expire_days),
-            is_enable=True,
+        plain_key = self._build_api_key(package_name, account_id, device_uuid)
+        stmt = select(LlmApiKey).where(
+            LlmApiKey.package_name == package_name,
+            LlmApiKey.account_id == account_id,
+            LlmApiKey.device_uuid == device_uuid,
         )
-        session.add(item)
+        item = (await session.execute(stmt)).scalar_one_or_none()
+        if item:
+            item.key_name = key_name
+            item.client_system = client_system
+            item.api_key = plain_key
+            item.is_enable = True
+        else:
+            item = LlmApiKey(
+                package_name=package_name,
+                key_name=key_name,
+                account_id=account_id,
+                device_uuid=device_uuid,
+                client_system=client_system,
+                api_key=plain_key,
+                is_enable=True,
+            )
+            session.add(item)
         await session.commit()
         await session.refresh(item)
         return LlmApiKeyCreateResponse(item=LlmApiKeyItem.model_validate(item), api_key=plain_key)
@@ -68,29 +76,17 @@ class LlmApiKeyService:
         await session.refresh(item)
         return LlmApiKeyItem.model_validate(item)
 
-    async def verify_key(self, session: AsyncSession, package_name: str, api_key: str) -> LlmApiKey:
-        key_hash = self._hash_key(api_key)
-        stmt = select(LlmApiKey).where(
-            LlmApiKey.package_name == package_name,
-            LlmApiKey.api_key_hash == key_hash,
-            LlmApiKey.is_enable.is_(True),
-        )
+    async def verify_key(self, session: AsyncSession, api_key: str) -> LlmApiKey:
+        stmt = select(LlmApiKey).where(LlmApiKey.api_key == api_key, LlmApiKey.is_enable.is_(True))
         item = (await session.execute(stmt)).scalar_one_or_none()
         if not item:
             raise AppError("invalid api key", code=403, status_code=403)
-        if item.expire_time and item.expire_time <= datetime.now(timezone.utc):
-            raise AppError("api key expired", code=403, status_code=403)
         item.last_used_time = datetime.now(timezone.utc)
         await session.commit()
         return item
 
-    def _resolve_expire_time(self, expire_days: int | None) -> datetime | None:
-        if expire_days is None:
-            return None
-        return datetime.now(timezone.utc) + timedelta(days=expire_days)
-
-    def _hash_key(self, api_key: str) -> str:
-        return hashlib.sha256(api_key.encode("utf-8")).hexdigest()
+    def _build_api_key(self, package_name: str, account_id: str, device_uuid: str) -> str:
+        return f"{package_name}:{account_id}:{device_uuid}"
 
 
 llm_api_key_service = LlmApiKeyService()

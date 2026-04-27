@@ -37,7 +37,6 @@ async def create_api_key(
         account_id=payload.account_id,
         device_uuid=payload.device_uuid,
         client_system=payload.client_system,
-        expire_days=payload.expire_days,
     )
     return ApiResponse.success(data=result, msg="llm api key created")
 
@@ -76,7 +75,7 @@ async def create_prompt(
     payload: PromptTemplateCreateRequest,
     session: AsyncSession = Depends(get_db_session),
 ) -> ApiResponse[PromptTemplateItem]:
-    """创建提示词模板。"""
+    """创建提示词模板，只需要包名、提示词名称、开关和提示词内容。"""
     item = await prompt_template_service.create_prompt(session, payload)
     return ApiResponse.success(data=item, msg="prompt template created")
 
